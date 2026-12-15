@@ -1,0 +1,2 @@
+# lottery
+EN version
