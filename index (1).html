@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --ctl-primary:#FDD437;--ctl-primary-hover:#FFCA00;
+ --ctl-secondary:#37332D;--ctl-secondary-hover:#413D37;
+ --deposit:linear-gradient(90deg,#EDD777,#CDA114);
+ --tabbar:linear-gradient(180deg,#393732,#0D0D0D);
+ --bg-main:#171716;--bg-secondary:#1F1F1F;
+ --text-title:#F8F8F8;--text-body:#CDCCCA;--icon:#F40A0A;
+ --radius:14px;
+ font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text-body)}
+body{padding:8px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto}
+
+/* Шапка */
+.hero{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:var(--radius);background:var(--tabbar)}
+.hero-icon{flex:none;width:52px;height:52px;border-radius:14px;background:var(--bg-main);display:grid;place-items:center}
+.hero-icon svg{width:28px;height:28px;fill:var(--icon)}
+h1{margin:0;font-size:1.35rem;font-weight:700;color:var(--text-title);letter-spacing:-.01em}
+.sub{margin:4px 0 0;font-size:.9rem;line-height:1.45}
+
+/* Пошук */
+.search{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+.field{position:relative;flex:1;min-width:200px}
+.field svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:#8d8a84;stroke-width:2;pointer-events:none}
+input{width:100%;height:48px;padding:0 14px 0 42px;font-family:inherit;font-size:1rem;font-weight:500;letter-spacing:.06em;color:var(--text-title);background:var(--bg-secondary);border:1px solid var(--ctl-secondary);border-radius:12px;outline:none;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#8d8a84;letter-spacing:0;font-weight:400}
+input:focus{border-color:var(--ctl-primary);box-shadow:0 0 0 3px rgba(253,212,55,.15)}
+.btn{height:48px;padding:0 22px;border:0;border-radius:12px;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ctl-primary);color:#171716}
+.btn.primary:hover{background:var(--ctl-primary-hover)}
+.btn.secondary{background:var(--ctl-secondary);color:var(--text-title)}
+.btn.secondary:hover{background:var(--ctl-secondary-hover)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn:focus-visible{outline:2px solid var(--ctl-primary);outline-offset:2px}
+
+/* Статус */
+.status{min-height:1.4em;margin:0 2px 8px;font-size:.95rem;font-weight:500}
+.status.ok{color:var(--ctl-primary)}
+.status.err{color:var(--text-body)}
+
+/* Таблиця */
+.board{background:var(--bg-secondary);border-radius:var(--radius);padding:8px}
+.head,.row{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:12px;padding:0 14px}
+.head{height:38px;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#8d8a84}
+.head span:last-child,.tk{text-align:right}
+.row{height:46px;border-radius:10px;transition:background .15s}
+.row+.row{margin-top:2px}
+.row:hover{background:#262522}
+.row.hidden{display:none}
+.rank span{display:inline-grid;place-items:center;min-width:34px;height:30px;padding:0 8px;border-radius:999px;background:var(--ctl-secondary);color:var(--text-title);font-weight:600;font-size:.9rem}
+.row.top .rank span{background:var(--deposit);color:#171716;font-weight:700}
+.id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.98rem;letter-spacing:.08em;color:var(--text-title)}
+.tk{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;font-weight:600;color:var(--text-title);white-space:nowrap}
+.tk::before{content:"";width:18px;height:18px;flex:none;background:var(--icon);-webkit-mask:var(--ticket) center/contain no-repeat;mask:var(--ticket) center/contain no-repeat}
+:root{--ticket:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4zM15 7h1.6v2.4H15zM15 10.8h1.6v2.4H15zM15 14.6h1.6v2.4H15z'/%3E%3C/svg%3E")}
+.row.highlight{background:rgba(253,212,55,.08);box-shadow:inset 0 0 0 1px rgba(253,212,55,.55);animation:pop .35s ease-out}
+.row.highlight .rank span{background:var(--deposit);color:#171716}
+.you{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;background:var(--ctl-primary);color:#171716;font:700 .7rem/1.5 "Inter",system-ui,sans-serif;letter-spacing:.02em;vertical-align:2px}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.more{margin:12px 2px 0;font-size:.88rem;line-height:1.45}
+.foot{margin:6px 2px 0;font-size:.78rem;line-height:1.45;color:#8d8a84}
+
+@media(max-width:520px){
+ body{padding:4px}
+ .hero{padding:14px;gap:12px}.hero-icon{width:42px;height:42px;border-radius:12px}.hero-icon svg{width:24px;height:24px}
+ h1{font-size:1.1rem}.sub{font-size:.84rem;margin-top:2px}
+ .search{margin:12px 0 8px;gap:8px}.field{flex-basis:100%}
+ input,.btn{height:46px}.btn{flex:1;padding:0 12px}
+ .board{padding:6px}
+ .head{height:32px;font-size:.7rem}
+ .row{height:44px}
+ .head,.row{grid-template-columns:44px 1fr auto;padding:0 8px;gap:8px}
+ .rank span{min-width:30px;height:26px;font-size:.85rem}
+ .tk{font-size:.92rem;gap:6px}
+ .more{margin-top:10px;font-size:.84rem}
+ .id{font-size:.9rem;letter-spacing:.04em}
+ .you{margin-left:6px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero">
+ <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4zM15 7h1.6v2.4H15zM15 10.8h1.6v2.4H15zM15 14.6h1.6v2.4H15z"/></svg></div>
+ <div><h1>Ticket Leaderboard</h1><p class="sub">Showing the top 20 positions. Can’t find yourself? Enter your player ID.</p></div>
+</header>
+<form id="searchForm" class="search" novalidate>
+ <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+ <input id="searchInput" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Enter your player ID" aria-label="Player ID" required></div>
+ <button id="findButton" class="btn primary" type="submit">Find</button>
+ <button id="resetButton" class="btn secondary" type="button">Show top</button>
+</form>
+<noscript><p class="status">Please enable JavaScript to use the search.</p></noscript>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="board" role="table" aria-label="Ticket Leaderboard">
+ <div class="head" role="row"><span role="columnheader">Rank</span><span role="columnheader">Player ID</span><span role="columnheader">Tickets</span></div>
+ <div id="playersTable" role="rowgroup" data-iter="100000" data-top="20">
+<div class="row" role="row" data-s="2c69fbc2c2c3f43418db75f0142503cf" data-h="f1f4de3a403acbdef4c0a43940112277b3fc0b37773c6e445648e9f8e219e320" data-k="1233" data-t="300"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">12*****33</span><span class="tk" role="cell">300 tickets</span></div>
+<div class="row" role="row" data-s="61362800215f6b1a4d155138095d742a" data-h="4f9e7e2b48387c29fade2f3c34291170e751c536a5d0d1259d2bb62fb928de28" data-k="4440" data-t="125"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">44*****40</span><span class="tk" role="cell">125 tickets</span></div>
+<div class="row" role="row" data-s="ee4005c33000e061be15e61a2d736bb0" data-h="5b37dd35361647cec06304bec6094787abf8d47d82eda2b0daf4a348bd243d0a" data-k="5555" data-t="120"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">55*****55</span><span class="tk" role="cell">120 tickets</span></div>
+<div class="row" role="row" data-s="9bae99c4b4a8729ceaace7bf5aa8f846" data-h="d4da4d86f47d17c5300d1936646eff8b1b7eb37cf247f9ffde92d0a38b8737df" data-k="0056" data-t="42"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">00*****56</span><span class="tk" role="cell">42 tickets</span></div>
+<div class="row" role="row" data-s="2cfc9efd0ed9fe2ee3feef9b02d4a39a" data-h="3a36f994a138dd609f667f644737950e356837b417ce3d634d1a21690579a8cc" data-k="1289" data-t="15"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">12*****89</span><span class="tk" role="cell">15 tickets</span></div>
+<div class="row" role="row" data-s="895f83691ee99ca443ef6bc746187658" data-h="e4da8061504bd24fb6e9727e30241c973af0d1791f3b2bf36183fb72c390df1b" data-k="1289" data-t="7"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">12*****89</span><span class="tk" role="cell">7 tickets</span></div>
+<div class="row" role="row" data-s="ee3315d946ec124de23159a0ee884403" data-h="9a77f7c8ac8713301d116db2655fe5610541be82e59282fea6881a7b3f56b041" data-k="9821" data-t="3"><span class="rank" role="cell"><span></span></span><span class="id" role="cell">98*****21</span><span class="tk" role="cell">3 tickets</span></div>
+ </div>
+</div>
+<p id="more" class="more"></p>
+<p class="foot">Updated: 15/12/2026, 16:42.</p>
+</main>
+<script>
+'use strict';
+const L={"more":"{n} more participants below — search by your ID to find yourself.","badId":"Please enter a valid player ID.","noCrypto":"Search is unavailable: the page must be opened over HTTPS.","searching":"Searching…","found":"Your rank: {p} of {n}","notFound":"No entry found for this ID. Please check it and try again.","error":"Search error: ","you":"You"};
+const $=id=>document.getElementById(id);
+const fmt=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]);
+const form=$('searchForm'),input=$('searchInput'),statusEl=$('status'),findButton=$('findButton'),list=$('playersTable'),moreEl=$('more');
+const rows=Array.from(list.children);
+const ITER=Number(list.dataset.iter),TOP=Number(list.dataset.top);
+const realRows=rows;
+const searchable=rows.filter(r=>r.dataset.h);
+
+// Місця: однакова кількість квитків = однакове місце (1, 1, 3…).
+let place=0,prev=null;
+realRows.forEach((r,i)=>{const t=Number(r.dataset.t);if(t!==prev){place=i+1;prev=t;}r.dataset.place=place;r.querySelector('.rank span').textContent=place;if(place<=3)r.classList.add('top');});
+
+function setStatus(text,kind){statusEl.textContent=text;statusEl.className='status'+(kind?' '+kind:'');}
+function clearYou(){list.querySelectorAll('.you').forEach(x=>x.remove());}
+function showTop(){
+ clearYou();
+ rows.forEach((r,i)=>{r.classList.toggle('hidden',i>=TOP);r.classList.remove('highlight');});
+ const rest=rows.length-Math.min(TOP,rows.length);
+ moreEl.textContent=rest>0?fmt(L.more,{n:rest}):'';
+}
+showTop();
+
+const hexToBytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const toHex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+async function derive(id,saltHex){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(id),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:hexToBytes(saltHex),iterations:ITER},key,256);
+ return toHex(bits);
+}
+
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=input.value.trim().toUpperCase();
+ if(!/^[A-Z0-9_-]{4,40}$/.test(id)){setStatus(L.badId,'err');return;}
+ if(!globalThis.crypto?.subtle){setStatus(L.noCrypto,'err');return;}
+ findButton.disabled=true;setStatus(L.searching);
+ try{
+  // Перевіряємо лише рядки з тими самими видимими цифрами (2 перші + 2 останні).
+  const candidates=searchable.filter(r=>r.dataset.k===id.slice(0,2)+id.slice(-2));
+  const results=await Promise.all(candidates.map(async r=>(await derive(id,r.dataset.s))===r.dataset.h?r:null));
+  const found=results.find(Boolean);
+  if(found){
+   clearYou();moreEl.textContent='';
+   rows.forEach(r=>{r.classList.toggle('hidden',r!==found);r.classList.toggle('highlight',r===found);});
+   const you=document.createElement('span');you.className='you';you.textContent=L.you;found.querySelector('.id').append(you);
+   setStatus(fmt(L.found,{p:found.dataset.place,n:realRows.length}),'ok');
+  }else{
+   showTop();setStatus(L.notFound,'err');
+  }
+ }catch(err){setStatus(L.error+err.message,'err');}
+ finally{findButton.disabled=false;}
+});
+$('resetButton').addEventListener('click',()=>{input.value='';setStatus('');showTop();});
+</script></body></html>
