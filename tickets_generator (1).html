@@ -1,0 +1,300 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Генератор рейтингу квитків (EN + TR)</title><style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#182338}body{max-width:1000px;margin:auto;padding:24px 15px;background:#f5f7fb}.panel{background:white;padding:25px;border-radius:16px;box-shadow:0 5px 22px #142b4b10}h1{font-size:1.7rem;margin:0 0 8px}h2{font-size:1.1rem;margin:24px 0 8px}p{line-height:1.5}.muted{color:#617188}.warn{background:#fff7e8;border-left:4px solid #cd9026;border-radius:5px;padding:12px}textarea{box-sizing:border-box;width:100%;min-height:145px;resize:vertical;border:1px solid #b8c6da;border-radius:9px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid label,.field label{display:block;font-weight:650;margin-bottom:7px}.field input{font:inherit;width:120px;padding:9px;border:1px solid #b8c6da;border-radius:9px}button{border:0;border-radius:9px;padding:11px 17px;background:#245ddd;color:#fff;font:inherit;cursor:pointer}button.secondary{background:#e9eef6;color:#253954}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}#status{white-space:pre-wrap;line-height:1.5}#result{min-height:160px}code{background:#edf2f9;padding:2px 4px;border-radius:4px}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style></head><body><main class="panel"><h1>Генератор сторінки рейтингу квитків</h1><p class="muted">Копіюйте цілі стовпці з Excel або Google Sheets. Обробка відбувається локально у браузері, нічого нікуди не надсилається. Результат — дві готові сторінки: <code>index.html</code> (англійська) і <code>tr.html</code> (турецька), які треба завантажити в репозиторій GitHub замість попередніх.</p>
+<p class="warn"><b>Захист ID:</b> на сторінці видно 2 перші та 2 останні цифри ID (<code>12*****89</code>), а повний ID зберігається як PBKDF2-хеш (100 000 ітерацій, окрема випадкова сіль для кожного рядка). Оскільки видно 4 цифри, повний ID можна підібрати за лічені секунди — це прийнятно лише тому, що вхід за ID на сайті вимкнено.</p>
+<h2>1. Основний список</h2><p class="muted">Вставте два стовпці разом <b>або</b> окремо: ліворуч ID, праворуч квитки. Якщо з Excel копіюєте два стовпці разом, вставте обидва в ліве поле, а праве залиште порожнім.</p>
+<div class="grid"><div><label for="ids">ID (9 цифр) або ID + квитки з таблиці</label><textarea id="ids" spellcheck="false" placeholder="123456789&#10;987654321&#10;000123456">123456789
+987654321
+555555555
+120034789
+000123456</textarea></div><div><label for="tickets">Кількість квитків — окремий стовпець</label><textarea id="tickets" spellcheck="false" placeholder="15&#10;3&#10;120&#10;7&#10;42">15
+3
+120
+7
+42</textarea></div></div>
+<h2>2. Гравці з іншого каналу (необов'язково)</h2><p class="muted">ID будь-якого формату: літери, цифри, <code>-</code> або <code>_</code>, від 4 до 40 символів (наприклад <code>AB12CD34EF</code>). Такі гравці потрапляють у спільний рейтинг і можуть знайти себе через пошук за своїм ID. На сторінці вони виглядають так само, як усі інші: 2 перші та 2 останні символи, решта прихована. Регістр літер не важливий. Якщо повного ID немає, можна вставити готову маску (<code>AB*****EF</code>): такий гравець буде в рейтингу, але знайти себе пошуком не зможе.</p>
+<div class="grid"><div><label for="fakeMasks">ID з іншого каналу або ID + квитки</label><textarea id="fakeMasks" spellcheck="false" placeholder="AB12CD34EF&#10;user_5521"></textarea></div><div><label for="fakeTickets">Кількість квитків — окремий стовпець</label><textarea id="fakeTickets" spellcheck="false" placeholder="300&#10;180"></textarea></div></div>
+<h2>3. Налаштування</h2><div class="field"><label for="top">Скільки позицій показувати без пошуку</label><input id="top" type="number" min="5" max="100" value="20"></div>
+<div class="actions"><button type="button" id="generate">Згенерувати сторінку</button><button type="button" id="clear" class="secondary">Очистити всі поля</button></div><div id="status" role="status" aria-live="polite"></div><h2>4. Готові файли</h2><div class="actions"><button type="button" id="dl_en" disabled>Завантажити index.html (English)</button><button type="button" id="dl_tr" disabled>Завантажити tr.html (Türkçe)</button></div><div class="actions"><button type="button" id="cp_en" class="secondary" disabled>Скопіювати HTML (EN)</button><button type="button" id="cp_tr" class="secondary" disabled>Скопіювати HTML (TR)</button></div>
+<p class="muted">Завантажте обидва файли в репозиторій GitHub під цими самими назвами. Англійська версія відкривається за основною адресою, турецька — за адресою з <code>tr.html</code> у кінці. Якщо ID починається з нулів, формат його стовпця в Excel має бути текстовим.</p></main>
+<script type="text/plain" id="pageTemplate"><!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{T:title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --ctl-primary:#FDD437;--ctl-primary-hover:#FFCA00;
+ --ctl-secondary:#37332D;--ctl-secondary-hover:#413D37;
+ --deposit:linear-gradient(90deg,#EDD777,#CDA114);
+ --tabbar:linear-gradient(180deg,#393732,#0D0D0D);
+ --bg-main:#171716;--bg-secondary:#1F1F1F;
+ --text-title:#F8F8F8;--text-body:#CDCCCA;--icon:#F40A0A;
+ --radius:14px;
+ font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text-body)}
+body{padding:8px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto}
+
+/* Шапка */
+.hero{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:var(--radius);background:var(--tabbar)}
+.hero-icon{flex:none;width:52px;height:52px;border-radius:14px;background:var(--bg-main);display:grid;place-items:center}
+.hero-icon svg{width:28px;height:28px;fill:var(--icon)}
+h1{margin:0;font-size:1.35rem;font-weight:700;color:var(--text-title);letter-spacing:-.01em}
+.sub{margin:4px 0 0;font-size:.9rem;line-height:1.45}
+
+/* Пошук */
+.search{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+.field{position:relative;flex:1;min-width:200px}
+.field svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:#8d8a84;stroke-width:2;pointer-events:none}
+input{width:100%;height:48px;padding:0 14px 0 42px;font-family:inherit;font-size:1rem;font-weight:500;letter-spacing:.06em;color:var(--text-title);background:var(--bg-secondary);border:1px solid var(--ctl-secondary);border-radius:12px;outline:none;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#8d8a84;letter-spacing:0;font-weight:400}
+input:focus{border-color:var(--ctl-primary);box-shadow:0 0 0 3px rgba(253,212,55,.15)}
+.btn{height:48px;padding:0 22px;border:0;border-radius:12px;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ctl-primary);color:#171716}
+.btn.primary:hover{background:var(--ctl-primary-hover)}
+.btn.secondary{background:var(--ctl-secondary);color:var(--text-title)}
+.btn.secondary:hover{background:var(--ctl-secondary-hover)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn:focus-visible{outline:2px solid var(--ctl-primary);outline-offset:2px}
+
+/* Статус */
+.status{min-height:1.4em;margin:0 2px 8px;font-size:.95rem;font-weight:500}
+.status.ok{color:var(--ctl-primary)}
+.status.err{color:var(--text-body)}
+
+/* Таблиця */
+.board{background:var(--bg-secondary);border-radius:var(--radius);padding:8px}
+.head,.row{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:12px;padding:0 14px}
+.head{height:38px;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#8d8a84}
+.head span:last-child,.tk{text-align:right}
+.row{height:46px;border-radius:10px;transition:background .15s}
+.row+.row{margin-top:2px}
+.row:hover{background:#262522}
+.row.hidden{display:none}
+.rank span{display:inline-grid;place-items:center;min-width:34px;height:30px;padding:0 8px;border-radius:999px;background:var(--ctl-secondary);color:var(--text-title);font-weight:600;font-size:.9rem}
+.row.top .rank span{background:var(--deposit);color:#171716;font-weight:700}
+.id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.98rem;letter-spacing:.08em;color:var(--text-title)}
+.tk{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;font-weight:600;color:var(--text-title);white-space:nowrap}
+.tk::before{content:"";width:18px;height:18px;flex:none;background:var(--icon);-webkit-mask:var(--ticket) center/contain no-repeat;mask:var(--ticket) center/contain no-repeat}
+:root{--ticket:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4zM15 7h1.6v2.4H15zM15 10.8h1.6v2.4H15zM15 14.6h1.6v2.4H15z'/%3E%3C/svg%3E")}
+.row.highlight{background:rgba(253,212,55,.08);box-shadow:inset 0 0 0 1px rgba(253,212,55,.55);animation:pop .35s ease-out}
+.row.highlight .rank span{background:var(--deposit);color:#171716}
+.you{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;background:var(--ctl-primary);color:#171716;font:700 .7rem/1.5 "Inter",system-ui,sans-serif;letter-spacing:.02em;vertical-align:2px}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.more{margin:12px 2px 0;font-size:.88rem;line-height:1.45}
+.foot{margin:6px 2px 0;font-size:.78rem;line-height:1.45;color:#8d8a84}
+
+@media(max-width:520px){
+ body{padding:4px}
+ .hero{padding:14px;gap:12px}.hero-icon{width:42px;height:42px;border-radius:12px}.hero-icon svg{width:24px;height:24px}
+ h1{font-size:1.1rem}.sub{font-size:.84rem;margin-top:2px}
+ .search{margin:12px 0 8px;gap:8px}.field{flex-basis:100%}
+ input,.btn{height:46px}.btn{flex:1;padding:0 12px}
+ .board{padding:6px}
+ .head{height:32px;font-size:.7rem}
+ .row{height:44px}
+ .head,.row{grid-template-columns:44px 1fr auto;padding:0 8px;gap:8px}
+ .rank span{min-width:30px;height:26px;font-size:.85rem}
+ .tk{font-size:.92rem;gap:6px}
+ .more{margin-top:10px;font-size:.84rem}
+ .id{font-size:.9rem;letter-spacing:.04em}
+ .you{margin-left:6px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero">
+ <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4zM15 7h1.6v2.4H15zM15 10.8h1.6v2.4H15zM15 14.6h1.6v2.4H15z"/></svg></div>
+ <div><h1>{{T:title}}</h1><p class="sub">{{T:subtitle}}</p></div>
+</header>
+<form id="searchForm" class="search" novalidate>
+ <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+ <input id="searchInput" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="{{T:placeholder}}" aria-label="{{T:idLabel}}" required></div>
+ <button id="findButton" class="btn primary" type="submit">{{T:find}}</button>
+ <button id="resetButton" class="btn secondary" type="button">{{T:reset}}</button>
+</form>
+<noscript><p class="status">{{T:noscript}}</p></noscript>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="board" role="table" aria-label="{{T:title}}">
+ <div class="head" role="row"><span role="columnheader">{{T:colPlace}}</span><span role="columnheader">{{T:colId}}</span><span role="columnheader">{{T:colTickets}}</span></div>
+ <div id="playersTable" role="rowgroup" data-iter="{{ITER}}" data-top="{{TOP}}">
+{{ROWS}}
+ </div>
+</div>
+<p id="more" class="more"></p>
+<p class="foot">{{T:updated}} {{UPDATED}}.</p>
+</main>
+<script>
+'use strict';
+const L={{JS_STRINGS}};
+const $=id=>document.getElementById(id);
+const fmt=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]);
+const form=$('searchForm'),input=$('searchInput'),statusEl=$('status'),findButton=$('findButton'),list=$('playersTable'),moreEl=$('more');
+const rows=Array.from(list.children);
+const ITER=Number(list.dataset.iter),TOP=Number(list.dataset.top);
+const realRows=rows;
+const searchable=rows.filter(r=>r.dataset.h);
+
+// Місця: однакова кількість квитків = однакове місце (1, 1, 3…).
+let place=0,prev=null;
+realRows.forEach((r,i)=>{const t=Number(r.dataset.t);if(t!==prev){place=i+1;prev=t;}r.dataset.place=place;r.querySelector('.rank span').textContent=place;if(place<=3)r.classList.add('top');});
+
+function setStatus(text,kind){statusEl.textContent=text;statusEl.className='status'+(kind?' '+kind:'');}
+function clearYou(){list.querySelectorAll('.you').forEach(x=>x.remove());}
+function showTop(){
+ clearYou();
+ rows.forEach((r,i)=>{r.classList.toggle('hidden',i>=TOP);r.classList.remove('highlight');});
+ const rest=rows.length-Math.min(TOP,rows.length);
+ moreEl.textContent=rest>0?fmt(L.more,{n:rest}):'';
+}
+showTop();
+
+const hexToBytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const toHex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+async function derive(id,saltHex){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(id),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:hexToBytes(saltHex),iterations:ITER},key,256);
+ return toHex(bits);
+}
+
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=input.value.trim().toUpperCase();
+ if(!/^[A-Z0-9_-]{4,40}$/.test(id)){setStatus(L.badId,'err');return;}
+ if(!globalThis.crypto?.subtle){setStatus(L.noCrypto,'err');return;}
+ findButton.disabled=true;setStatus(L.searching);
+ try{
+  // Перевіряємо лише рядки з тими самими видимими цифрами (2 перші + 2 останні).
+  const candidates=searchable.filter(r=>r.dataset.k===id.slice(0,2)+id.slice(-2));
+  const results=await Promise.all(candidates.map(async r=>(await derive(id,r.dataset.s))===r.dataset.h?r:null));
+  const found=results.find(Boolean);
+  if(found){
+   clearYou();moreEl.textContent='';
+   rows.forEach(r=>{r.classList.toggle('hidden',r!==found);r.classList.toggle('highlight',r===found);});
+   const you=document.createElement('span');you.className='you';you.textContent=L.you;found.querySelector('.id').append(you);
+   setStatus(fmt(L.found,{p:found.dataset.place,n:realRows.length}),'ok');
+  }else{
+   showTop();setStatus(L.notFound,'err');
+  }
+ }catch(err){setStatus(L.error+err.message,'err');}
+ finally{findButton.disabled=false;}
+});
+$('resetButton').addEventListener('click',()=>{input.value='';setStatus('');showTop();});
+<\/script></body></html>
+</script>
+<script>
+'use strict';const $=id=>document.getElementById(id);const idEl=$('ids'),ticketEl=$('tickets'),noEl=$('fakeMasks'),fakeTicketEl=$('fakeTickets'),topEl=$('top'),out=$('result'),status=$('status');const gen=$('generate');const outputs={en:'',tr:''};const FILES={en:'index.html',tr:'tr.html'};
+const ITER=100000,PARALLEL=8;
+const LANGS={
+ en:{locale:'en-GB',tickets:n=>n+(n===1?' ticket':' tickets'),
+  t:{title:'Ticket Leaderboard',subtitle:'Showing the top {TOP} positions. Can’t find yourself? Enter your player ID.',placeholder:'Enter your player ID',idLabel:'Player ID',find:'Find',reset:'Show top',noscript:'Please enable JavaScript to use the search.',colPlace:'Rank',colId:'Player ID',colTickets:'Tickets',updated:'Updated:'},
+  js:{more:'{n} more participants below — search by your ID to find yourself.',badId:'Please enter a valid player ID.',noCrypto:'Search is unavailable: the page must be opened over HTTPS.',searching:'Searching…',found:'Your rank: {p} of {n}',notFound:'No entry found for this ID. Please check it and try again.',error:'Search error: ',you:'You'}},
+ tr:{locale:'tr-TR',tickets:n=>n+' bilet',
+  t:{title:'Bilet Sıralaması',subtitle:'İlk {TOP} sıra gösteriliyor. Kendinizi listede göremiyor musunuz? Oyuncu ID numaranızı girin.',placeholder:'Oyuncu ID numaranızı girin',idLabel:'Oyuncu ID',find:'Bul',reset:'Sıralamaya dön',noscript:'Arama için JavaScript etkinleştirilmelidir.',colPlace:'Sıra',colId:'Oyuncu ID',colTickets:'Biletler',updated:'Güncellendi:'},
+  js:{more:'Aşağıda {n} katılımcı daha var — ID numaranızla arayarak kendinizi bulun.',badId:'Lütfen geçerli bir oyuncu ID numarası girin.',noCrypto:'Arama kullanılamıyor: sayfa HTTPS üzerinden açılmalıdır.',searching:'Aranıyor…',found:'Sıranız: {n} katılımcı arasında {p}.',notFound:'Bu ID ile kayıt bulunamadı. Lütfen kontrol edip tekrar deneyin.',error:'Arama hatası: ',you:'Siz'}}
+};
+function rows(v){return v.replace(/\r/g,'').split('\n').map((raw,i)=>({raw:raw.trim(),line:i+1})).filter(x=>x.raw!=='')}
+function cells(line){let sep=line.includes('\t')?'\t':line.includes(';')?';':line.includes(',')?',':null;return (sep?line.split(sep):[line]).map(s=>s.trim().replace(/^"(.*)"$/,'$1').trim())}
+function isHeader(v){return /^(id|id гравця|player id|айді|айди|ід|ідентифікатор|oyuncu id|oyuncu)$/i.test(v.trim())}
+function isTicketHeader(v){return /^(квитки|кількість квитків|tickets|ticket count|билеты|количество билетов|bilet|biletler|bilet sayısı)$/i.test(v.trim())}
+function validateTicket(v){return /^\d+$/.test(v)&&Number.isSafeInteger(Number(v))}
+const toHex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+async function derive(id,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(id),'PBKDF2',false,['deriveBits']);
+ return toHex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},key,256));
+}
+function reset(){outputs.en=outputs.tr='';['dl_en','dl_tr','cp_en','cp_tr'].forEach(id=>$(id).disabled=true)}
+gen.addEventListener('click',async()=>{
+ reset();let errors=[],data=[],seenReal=new Set(),seenFake=new Set();
+ const parsedIds=rows(idEl.value).map(x=>({...x,parts:cells(x.raw)})).filter(x=>!isHeader(x.parts[0]||''));
+ const parsedTickets=rows(ticketEl.value).map(x=>({...x,parts:cells(x.raw)})).filter(x=>!isTicketHeader(x.parts[0]||''));
+ const parsedMasks=rows(noEl.value).map(x=>({...x,parts:cells(x.raw)})).filter(x=>!isHeader(x.parts[0]||'')&&!/^(маска|mask)$/i.test(x.parts[0]||''));
+ const parsedFakeTickets=rows(fakeTicketEl.value).map(x=>({...x,parts:cells(x.raw)})).filter(x=>!isTicketHeader(x.parts[0]||''));
+ function validateMode(main,amounts,title){
+   const paired=main.some(x=>x.parts.length===2),separate=amounts.length>0;
+   if(paired&&separate)errors.push(`${title}: використовуйте або 2 стовпці разом, або 2 окремі поля.`);
+   if(!paired&&!separate&&main.length)errors.push(`${title}: немає стовпця з квитками.`);
+   if(separate&&amounts.length!==main.length)errors.push(`${title}: рядків у першому полі ${main.length}, у полі квитків ${amounts.length}.`);
+   return {separate};
+ }
+ const mainMode=validateMode(parsedIds,parsedTickets,'Основний список');
+ const fakeMode=validateMode(parsedMasks,parsedFakeTickets,'Інший канал');
+ const top=Number(topEl.value);
+ if(!Number.isInteger(top)||top<5||top>100)errors.push('Кількість позицій без пошуку: ціле число від 5 до 100.');
+ function addReal(id,tickets,where){
+   if(!/^\d{9}$/.test(id)){errors.push(`${where}: ID повинен складатися рівно з 9 цифр: ${id||'порожній'}.`);return;}
+   if(seenReal.has(id)){errors.push(`${where}: дублікат ID ${id}.`);return;}
+   if(!validateTicket(tickets)){errors.push(`${where}: некоректні квитки: ${tickets}.`);return;}
+   seenReal.add(id);data.push({type:'real',src:'main',id,tickets:Number(tickets)});
+ }
+ function addOther(value,tickets,where){
+   value=(value||'').trim();
+   if(value.includes('*')){
+     if(!/^[A-Za-z0-9]{2}\*{3,}[A-Za-z0-9]{2}$/.test(value)){errors.push(`${where}: некоректна маска: ${value}. Приклад: AB*****EF.`);return;}
+     if(!validateTicket(tickets)){errors.push(`${where}: некоректні квитки: ${tickets}.`);return;}
+     data.push({type:'mask',mask:value.slice(0,2).toUpperCase()+'*****'+value.slice(-2).toUpperCase(),tickets:Number(tickets)});return;
+   }
+   const id=value.toUpperCase();
+   if(!/^[A-Z0-9_-]{4,40}$/.test(id)){errors.push(`${where}: некоректний ID: ${value||'порожній'}. Дозволено літери, цифри, - та _, від 4 до 40 символів.`);return;}
+   if(seenReal.has(id)){errors.push(`${where}: дублікат ID ${value} (вже є в одному зі списків).`);return;}
+   if(!validateTicket(tickets)){errors.push(`${where}: некоректні квитки: ${tickets}.`);return;}
+   seenReal.add(id);data.push({type:'real',src:'other',id,tickets:Number(tickets)});
+ }
+ parsedIds.forEach((r,i)=>{
+   if(r.parts.length>2){errors.push(`Основний список, рядок ${r.line}: понад два стовпці.`);return;}
+   addReal(r.parts[0],mainMode.separate?parsedTickets[i]?.parts[0]:r.parts[1],`Основний список, рядок ${r.line}`);
+ });
+ parsedMasks.forEach((r,i)=>{
+   if(r.parts.length>2){errors.push(`Інший канал, рядок ${r.line}: понад два стовпці.`);return;}
+   addOther(r.parts[0],fakeMode.separate?parsedFakeTickets[i]?.parts[0]:r.parts[1],`Інший канал, рядок ${r.line}`);
+ });
+ if(errors.length){status.textContent=`Знайдено помилки (${errors.length}). Генерацію скасовано:\n`+errors.slice(0,20).join('\n')+(errors.length>20?'\n…':'');return;}
+ if(!data.some(x=>x.type==='real')){status.textContent='Вставте хоча б один реальний запис.';return;}
+ if(!globalThis.crypto?.subtle){status.textContent='У браузері недоступне шифрування. Відкрийте генератор у сучасному браузері (Chrome, Edge, Firefox, Safari).';return;}
+ gen.disabled=true;
+ try{
+   // Більше квитків — вище.
+   data.sort((a,b)=>b.tickets-a.tickets);
+   const real=data.filter(x=>x.type==='real');let done=0;
+   for(let i=0;i<real.length;i+=PARALLEL){
+     await Promise.all(real.slice(i,i+PARALLEL).map(async x=>{
+       const salt=crypto.getRandomValues(new Uint8Array(16));
+       x.salt=toHex(salt);x.hash=await derive(x.id,salt);done++;
+     }));
+     status.textContent=`Шифрування ID: ${done} з ${real.length}…`;
+   }
+   const tpl=$('pageTemplate').textContent.replace(/<\\\/script>/g,'<'+'/script>');
+   const now=new Date();
+   for(const [lang,cfg] of Object.entries(LANGS)){
+     const rowsHtml=data.map((x,i)=>{
+       const hidden=i>=top?' hidden':'';const t=`<span class="tk" role="cell">${cfg.tickets(x.tickets)}</span>`;
+       const rank='<span class="rank" role="cell"><span></span></span>';
+       if(x.type==='real')return `<div class="row${hidden}" role="row" data-s="${x.salt}" data-h="${x.hash}" data-k="${x.id.slice(0,2)+x.id.slice(-2)}" data-t="${x.tickets}">${rank}<span class="id" role="cell">${x.id.slice(0,2)}*****${x.id.slice(-2)}</span>${t}</div>`;
+       return `<div class="row${hidden}" role="row" data-t="${x.tickets}">${rank}<span class="id" role="cell">${x.mask}</span>${t}</div>`;
+     }).join('\n');
+     const updated=now.toLocaleString(cfg.locale,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+     outputs[lang]=tpl.replace(/\{\{T:(\w+)\}\}/g,(_,k)=>cfg.t[k].replace('{TOP}',String(top)))
+       .replace('{{LANG}}',lang).replace(/\{\{TOP\}\}/g,String(top)).replace('{{ITER}}',String(ITER))
+       .replace('{{UPDATED}}',updated).replace('{{JS_STRINGS}}',()=>JSON.stringify(cfg.js)).replace('{{ROWS}}',()=>rowsHtml);
+   }
+   ['dl_en','dl_tr','cp_en','cp_tr'].forEach(id=>$(id).disabled=false);
+   const nMain=data.filter(x=>x.src==='main').length,nOther=data.length-nMain,nMask=data.filter(x=>x.type==='mask').length;
+   status.textContent=`Готово: ${data.length} гравців — основна база ${nMain}, інший канал ${nOther}`+(nMask?` (з них ${nMask} лише з маскою, без пошуку)`:'')+`. Завантажте обидва файли: index.html і tr.html.`;
+ }catch(e){status.textContent='Помилка: '+e.message}finally{gen.disabled=false;}
+});
+for(const lang of ['en','tr']){
+ $('cp_'+lang).addEventListener('click',async()=>{try{await navigator.clipboard.writeText(outputs[lang]);status.textContent=`HTML (${lang.toUpperCase()}) скопійовано.`}catch{status.textContent='Не вдалося скопіювати — скористайтеся кнопкою завантаження.'}});
+ $('dl_'+lang).addEventListener('click',()=>{let url=URL.createObjectURL(new Blob([outputs[lang]],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=FILES[lang];a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+}
+$('clear').addEventListener('click',()=>{idEl.value=ticketEl.value=noEl.value=fakeTicketEl.value='';reset();status.textContent=''})
+</script></body></html>
